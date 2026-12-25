@@ -20,3 +20,4 @@ Makefile.*
 *.o
 moc_*.*
 .qmake*
+__pycache__/
