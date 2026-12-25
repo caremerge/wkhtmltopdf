@@ -24,6 +24,19 @@
 #include <QFile>
 #include <QUuid>
 
+#ifndef Q_OS_WIN32
+#include <errno.h>
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
+#ifndef O_NOFOLLOW
+#define O_NOFOLLOW 0
+#endif
+#ifndef O_CLOEXEC
+#define O_CLOEXEC 0
+#endif
+#endif
+
 #include "dllbegin.inc"
 /*!
   \file tempfile.hh
@@ -43,14 +56,54 @@ TempFile::~TempFile() {
 }
 
 /*!
-  \brief Create a new temporary file
+  \brief Create a new temporary file readable and writable only by the current user
   \param ext The extension of the temporary file
-  \returns Path of the new temporary file
+  \param file If not null, opened for writing on the newly created file
+  \returns Path of the new temporary file, or an empty string on failure
 */
-QString TempFile::create(const QString & ext) {
-	QString path = QDir::tempPath()+"/wktemp-"+QUuid::createUuid().toString().mid(1,36)+ext;
-	paths.append(path);
-	return path;
+QString TempFile::create(const QString & ext, QFile * file) {
+	for (int attempt = 0; attempt < 16; ++attempt) {
+		QString path = QDir::tempPath()+"/wktemp-"+QUuid::createUuid().toString().mid(1,36)+ext;
+#ifdef Q_OS_WIN32
+		QFile f(path);
+#if QT_VERSION >= 0x050B00
+		if (!f.open(QIODevice::WriteOnly | QIODevice::NewOnly)) {
+			if (f.exists()) continue;
+			return QString();
+		}
+#else
+		if (f.exists()) continue;
+		if (!f.open(QIODevice::WriteOnly)) return QString();
+#endif
+		f.setPermissions(QFile::ReadOwner | QFile::WriteOwner);
+		f.close();
+		paths.append(path);
+		if (file) {
+			file->setFileName(path);
+			if (!file->open(QIODevice::WriteOnly)) return QString();
+		}
+		return path;
+#else
+		int fd = ::open(QFile::encodeName(path).constData(),
+						O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC,
+						S_IRUSR | S_IWUSR);
+		if (fd < 0) {
+			if (errno == EEXIST) continue;
+			return QString();
+		}
+		paths.append(path);
+		if (!file) {
+			::close(fd);
+			return path;
+		}
+		if (!file->open(fd, QIODevice::WriteOnly, QFile::AutoCloseHandle)) {
+			::close(fd);
+			return QString();
+		}
+		return path;
+#endif
+	}
+	return QString();
 }
 
 /*!

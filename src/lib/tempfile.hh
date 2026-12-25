@@ -23,6 +23,8 @@
 
 #include <QStringList>
 
+class QFile;
+
 #include "dllbegin.inc"
 
 class DLL_LOCAL TempFile {
@@ -31,7 +33,7 @@ private:
 public:
 	TempFile();
 	~TempFile();
-	QString create(const QString & ext);
+	QString create(const QString & ext, QFile * file = 0);
 	void removeAll();
 };
 
