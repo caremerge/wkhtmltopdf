@@ -511,16 +511,20 @@ void ResourceObject::load() {
 }
 
 void MyCookieJar::clearExtraCookies() {
-	extraCookies.clear();	
+	extraCookies.clear();
 }
 
-void MyCookieJar::useCookie(const QUrl &, const QString & name, const QString & value) {
-	extraCookies.push_back(QNetworkCookie(name.toUtf8(), value.toUtf8()));
+void MyCookieJar::useCookie(const QUrl & url, const QString & name, const QString & value) {
+	// Leaving the domain empty makes it a host-only cookie for url's host.
+	QNetworkCookie cookie(name.toUtf8(), value.toUtf8());
+	cookie.setPath("/");
+	cookie.setSecure(url.scheme().compare("https", Qt::CaseInsensitive) == 0);
+	extraCookies.setCookiesFromUrl(QList<QNetworkCookie>() << cookie, url);
 }
 
 QList<QNetworkCookie> MyCookieJar::cookiesForUrl(const QUrl & url) const {
 	QList<QNetworkCookie> list = QNetworkCookieJar::cookiesForUrl(url);
-	list.append(extraCookies);
+	list.append(extraCookies.cookiesForUrl(url));
 	return list;
 }
 
