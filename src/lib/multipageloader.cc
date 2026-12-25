@@ -31,6 +31,7 @@
 #include <QSslCertificate>
 #include <QSslKey>
 #include <QSslConfiguration>
+#include <QSslError>
 #endif
 #if QT_VERSION >= 0x050000
 #include <QUrlQuery>
@@ -209,7 +210,6 @@ ResourceObject::ResourceObject(MultiPageLoaderPrivate & mpl, const QUrl & u, con
 	connect(&webPage, SIGNAL(loadFinished(bool)), this, SLOT(loadFinished(bool)));
 	connect(&webPage, SIGNAL(printRequested(QWebFrame*)), this, SLOT(printRequested(QWebFrame*)));
 
-	//If some ssl error occurs we want sslErrors to be called, so the we can ignore it
 	connect(&networkAccessManager, SIGNAL(sslErrors(QNetworkReply*, const QList<QSslError>&)),this,
 	        SLOT(sslErrors(QNetworkReply*, const QList<QSslError>&)));
 
@@ -428,13 +428,16 @@ void ResourceObject::amfinished(QNetworkReply * reply) {
 }
 
 /*!
- * Handle any ssl error by ignoring
+ * Report ssl errors; the reply is aborted by Qt since they are not ignored
  */
-void ResourceObject::sslErrors(QNetworkReply *reply, const QList<QSslError> &) {
-	//We ignore any ssl error, as it is next to impossible to send or receive
-	//any private information with wkhtmltopdf anyhow, seeing as you cannot authenticate
-	reply->ignoreSslErrors();
-	warning("SSL error ignored");
+void ResourceObject::sslErrors(QNetworkReply *reply, const QList<QSslError> & errors) {
+#if (QT_VERSION >= 0x050000 && !defined QT_NO_SSL) || !defined QT_NO_OPENSSL
+	foreach (const QSslError & e, errors)
+		warning(QString("SSL error for %1: %2").arg(reply->url().toString(), e.errorString()));
+#else
+	Q_UNUSED(reply);
+	Q_UNUSED(errors);
+#endif
 }
 
 void ResourceObject::load() {
