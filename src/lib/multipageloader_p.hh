@@ -109,9 +109,15 @@ public slots:
 	void amfinished(QNetworkReply * reply);
 };
 
+class DLL_LOCAL ExtraCookieJar: public QNetworkCookieJar {
+public:
+	void clear() {setAllCookies(QList<QNetworkCookie>());}
+};
+
 class DLL_LOCAL MyCookieJar: public QNetworkCookieJar {
 private:
-	QList<QNetworkCookie> extraCookies;
+	// Kept apart from the main jar so they are never written to --cookie-jar.
+	ExtraCookieJar extraCookies;
 public:
 	void clearExtraCookies();
 	void useCookie(const QUrl & url, const QString & name, const QString & value);
