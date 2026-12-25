@@ -83,6 +83,7 @@ class DLL_LOCAL ResourceObject: public QObject {
 private:
 	MyNetworkAccessManager networkAccessManager;
 	QUrl url;
+	const QString authHost;
 	int loginTry;
 	int progress;
 	bool finished;

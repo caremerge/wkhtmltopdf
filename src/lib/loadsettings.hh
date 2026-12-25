@@ -64,10 +64,10 @@ struct DLL_PUBLIC LoadPage {
 		ignore
 	};
 
-	//! Username used for http auth login
+	//! Username used for http auth login on the host of the page
 	QString username;
 
-	//! Password used for http auth login
+	//! Password used for http auth login on the host of the page
 	QString password;
 
 	//! Path to the ssl client cert private key in OpenSSL PEM format

@@ -59,8 +59,10 @@
  *
  * \section pageLoad Object Specific loading settings
  * The following settings apply for object loading.
- * - \b load.username The user name to use when loging into a website, E.g. "bart"
- * - \b load.password The password to used when logging into a website, E.g. "elbarto"
+ * - \b load.username The user name to use when loging into a website, E.g. "bart".
+ *      Only sent to the host of the page being loaded.
+ * - \b load.password The password to used when logging into a website, E.g. "elbarto".
+ *      Only sent to the host of the page being loaded.
  * - \b load.jsdelay The mount of time in milliseconds to wait after a page has done loading until
  *      it is actually printed. E.g. "1200". We will wait this amount of time or until, javascript
  *      calls window.print().

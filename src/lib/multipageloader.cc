@@ -187,6 +187,7 @@ bool MyQWebPage::shouldInterruptJavaScript() {
 ResourceObject::ResourceObject(MultiPageLoaderPrivate & mpl, const QUrl & u, const settings::LoadPage & s):
 	networkAccessManager(s),
 	url(u),
+	authHost(u.host()),
 	loginTry(0),
 	progress(0),
 	finished(false),
@@ -355,19 +356,26 @@ void ResourceObject::loadDone() {
 
 /*!
  * Called when the page requires authentication, fills in the username
- * and password supplied on the command line
+ * and password supplied on the command line. The credentials are only
+ * handed to the host of the page being loaded, never to other hosts
+ * the document fetches resources from.
  */
 void ResourceObject::handleAuthenticationRequired(QNetworkReply *reply, QAuthenticator *authenticator) {
-	Q_UNUSED(reply);
-
 	// XXX: Avoid calling 'reply->abort()' from within this signal.
 	//      As stated by doc, request would be finished when no
 	//      user/pass properties are assigned to authenticator object.
 	// See: http://qt-project.org/doc/qt-5.0/qtnetwork/qnetworkaccessmanager.html#authenticationRequired
 
+	const QString challengeHost = reply->url().host();
+	const bool isPageHost = !authHost.isEmpty()
+		&& challengeHost.compare(authHost, Qt::CaseInsensitive) == 0;
+
 	if (settings.username.isEmpty()) {
 		//If no username is given, complain the such is required
 		error("Authentication Required");
+	} else if (!isPageHost) {
+		warning(QString("Not sending HTTP credentials to %1, which is not the host of %2")
+			.arg(challengeHost, url.toString()));
 	} else if (loginTry >= 2) {
 		//If the login has failed a sufficient number of times,
 		//the username or password must be wrong
