@@ -8,6 +8,7 @@ wkhtmltopdf.app/
 wkhtmltopdf.xcodeproj/
 release*/
 test/
+__pycache__/
 static-build/
 .obj/
 doc/
