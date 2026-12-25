@@ -342,6 +342,11 @@ void PdfConverterPrivate::pagesLoaded(bool ok) {
 	}
 	if (settings.out.isEmpty())
 	  lout = tempOut.create(".pdf");
+	if (lout.isEmpty()) {
+		emit out.error("Unable to create temporary file");
+		fail();
+		return;
+	}
 
 	printer = new QPrinter(settings.resolution);
 	//Tell the printer object to print the file <out>
@@ -508,9 +513,9 @@ void PdfConverterPrivate::loadTocs() {
 			fail();
 		}
 
-		QString htmlPath = obj.tocFile.create(".html");
-		QFile htmlFile(htmlPath);
-		if (!htmlFile.open(QIODevice::WriteOnly)) {
+		QFile htmlFile;
+		QString htmlPath = obj.tocFile.create(".html", &htmlFile);
+		if (htmlPath.isEmpty()) {
 			emit out.error("Could not open the TOC for writing");
 			fail();
 		}

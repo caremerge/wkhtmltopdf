@@ -654,18 +654,18 @@ MultiPageLoader::~MultiPageLoader() {
 LoaderObject * MultiPageLoader::addResource(const QString & string, const settings::LoadPage & s, const QString * data) {
 	QString url=string;
 	if (data && !data->isEmpty()) {
-		url = d->tempIn.create(".html");
-		QFile tmp(url);
-		if (!tmp.open(QIODevice::WriteOnly) || tmp.write(data->toUtf8())==0) {
+		QFile tmp;
+		url = d->tempIn.create(".html", &tmp);
+		if (url.isEmpty() || tmp.write(data->toUtf8())==0) {
 			emit error("Unable to create temporary file");
 			return NULL;
 		}
 	} else if (url == "-") {
 		QFile in;
 		in.open(stdin,QIODevice::ReadOnly);
-		url = d->tempIn.create(".html");
-		QFile tmp(url);
-		if (!tmp.open(QIODevice::WriteOnly) || !copyFile(in, tmp)) {
+		QFile tmp;
+		url = d->tempIn.create(".html", &tmp);
+		if (url.isEmpty() || !copyFile(in, tmp)) {
 			emit error("Unable to create temporary file");
 			return NULL;
 		}
